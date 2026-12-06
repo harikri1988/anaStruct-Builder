@@ -1,0 +1,157 @@
+{
+  "version": "0.1",
+  "name": "F4 combinations",
+  "units": {
+    "length": "m",
+    "force": "kN"
+  },
+  "nodes": [
+    {
+      "id": 1,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "id": 3,
+      "x": 3,
+      "y": 0
+    },
+    {
+      "id": 2,
+      "x": 6,
+      "y": 0
+    }
+  ],
+  "elements": [
+    {
+      "id": 1,
+      "node_i": 1,
+      "node_j": 3,
+      "section_id": 1,
+      "beta_deg": 0,
+      "release_i": false,
+      "release_j": false
+    },
+    {
+      "id": 2,
+      "node_i": 3,
+      "node_j": 2,
+      "section_id": 1,
+      "beta_deg": 0,
+      "release_i": false,
+      "release_j": false
+    }
+  ],
+  "supports": [
+    {
+      "id": 1,
+      "node_id": 1,
+      "x": "fixed",
+      "y": "fixed",
+      "rotation": "free",
+      "rotation_stiffness": null
+    },
+    {
+      "id": 2,
+      "node_id": 2,
+      "x": "free",
+      "y": "fixed",
+      "rotation": "free",
+      "rotation_stiffness": null
+    }
+  ],
+  "materials": [
+    {
+      "id": 1,
+      "name": "Steel",
+      "elastic_modulus": 200000000
+    }
+  ],
+  "sections": [
+    {
+      "id": 1,
+      "name": "Reference",
+      "material_id": 1,
+      "width": 0.2,
+      "depth": 0.2,
+      "area": 0.01,
+      "ixx": 0.0001,
+      "iyy": 0.0001
+    }
+  ],
+  "load_cases": [
+    {
+      "id": 1,
+      "name": "UDL"
+    },
+    {
+      "id": 2,
+      "name": "Point load"
+    }
+  ],
+  "member_loads": [
+    {
+      "id": 1,
+      "case_id": 1,
+      "element_id": 1,
+      "direction": "global_y",
+      "value": -10
+    },
+    {
+      "id": 2,
+      "case_id": 1,
+      "element_id": 2,
+      "direction": "global_y",
+      "value": -10
+    }
+  ],
+  "nodal_loads": [
+    {
+      "id": 1,
+      "case_id": 2,
+      "node_id": 3,
+      "fx": 0,
+      "fy": -12,
+      "mz": 0
+    }
+  ],
+  "combinations": [
+    {
+      "id": 1,
+      "name": "1.2 UDL + 1.5 point",
+      "run": true,
+      "factors": [
+        {
+          "case_id": 1,
+          "factor": 1.2
+        },
+        {
+          "case_id": 2,
+          "factor": 1.5
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "name": "point only",
+      "run": false,
+      "factors": [
+        {
+          "case_id": 2,
+          "factor": 1
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "name": "UDL only",
+      "run": true,
+      "factors": [
+        {
+          "case_id": 1,
+          "factor": 1
+        }
+      ]
+    }
+  ]
+}

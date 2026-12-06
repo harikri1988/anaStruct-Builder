@@ -1,0 +1,417 @@
+{
+  "version": "0.1",
+  "name": "F1 workbook portal",
+  "units": {
+    "length": "m",
+    "force": "kN"
+  },
+  "nodes": [
+    {
+      "id": 1,
+      "x": 0.0,
+      "y": 0.0
+    },
+    {
+      "id": 2,
+      "x": 0.0,
+      "y": 4.8
+    },
+    {
+      "id": 3,
+      "x": 0.362,
+      "y": 4.932
+    },
+    {
+      "id": 4,
+      "x": 5.23,
+      "y": 6.704
+    },
+    {
+      "id": 5,
+      "x": 6.0,
+      "y": 6.98
+    },
+    {
+      "id": 6,
+      "x": 6.77,
+      "y": 6.704
+    },
+    {
+      "id": 7,
+      "x": 11.638,
+      "y": 4.932
+    },
+    {
+      "id": 8,
+      "x": 12.0,
+      "y": 4.8
+    },
+    {
+      "id": 9,
+      "x": 12.0,
+      "y": 0.0
+    }
+  ],
+  "elements": [
+    {
+      "id": 1,
+      "node_i": 1,
+      "node_j": 2,
+      "section_id": 1,
+      "beta_deg": 0,
+      "release_i": false,
+      "release_j": false
+    },
+    {
+      "id": 2,
+      "node_i": 2,
+      "node_j": 3,
+      "section_id": 1,
+      "beta_deg": 0,
+      "release_i": false,
+      "release_j": false
+    },
+    {
+      "id": 3,
+      "node_i": 3,
+      "node_j": 4,
+      "section_id": 1,
+      "beta_deg": 0,
+      "release_i": false,
+      "release_j": false
+    },
+    {
+      "id": 4,
+      "node_i": 4,
+      "node_j": 5,
+      "section_id": 1,
+      "beta_deg": 0,
+      "release_i": false,
+      "release_j": false
+    },
+    {
+      "id": 5,
+      "node_i": 5,
+      "node_j": 6,
+      "section_id": 1,
+      "beta_deg": 0,
+      "release_i": false,
+      "release_j": false
+    },
+    {
+      "id": 6,
+      "node_i": 6,
+      "node_j": 7,
+      "section_id": 1,
+      "beta_deg": 0,
+      "release_i": false,
+      "release_j": false
+    },
+    {
+      "id": 7,
+      "node_i": 7,
+      "node_j": 8,
+      "section_id": 1,
+      "beta_deg": 0,
+      "release_i": false,
+      "release_j": false
+    },
+    {
+      "id": 8,
+      "node_i": 8,
+      "node_j": 9,
+      "section_id": 1,
+      "beta_deg": 0,
+      "release_i": false,
+      "release_j": false
+    }
+  ],
+  "supports": [
+    {
+      "id": 1,
+      "node_id": 1,
+      "x": "fixed",
+      "y": "fixed",
+      "rotation": "fixed",
+      "rotation_stiffness": null
+    },
+    {
+      "id": 2,
+      "node_id": 9,
+      "x": "free",
+      "y": "fixed",
+      "rotation": "spring",
+      "rotation_stiffness": 1945
+    }
+  ],
+  "materials": [
+    {
+      "id": 1,
+      "name": "Steel",
+      "elastic_modulus": 205000000
+    }
+  ],
+  "sections": [
+    {
+      "id": 1,
+      "name": "HST 400/20",
+      "material_id": 1,
+      "width": 0.2,
+      "depth": 0.4,
+      "area": 0.00273,
+      "ixx": 6.22e-05,
+      "iyy": 1.76631913e-05
+    }
+  ],
+  "load_cases": [
+    {
+      "id": 1,
+      "name": "G"
+    },
+    {
+      "id": 2,
+      "name": "Q"
+    },
+    {
+      "id": 3,
+      "name": "W_up"
+    },
+    {
+      "id": 4,
+      "name": "W_dwn"
+    },
+    {
+      "id": 5,
+      "name": "W_w"
+    },
+    {
+      "id": 6,
+      "name": "W_lee"
+    }
+  ],
+  "member_loads": [
+    {
+      "id": 1,
+      "case_id": 1,
+      "element_id": 2,
+      "direction": "global_y",
+      "value": -1.601
+    },
+    {
+      "id": 2,
+      "case_id": 1,
+      "element_id": 3,
+      "direction": "global_y",
+      "value": -1.601
+    },
+    {
+      "id": 3,
+      "case_id": 1,
+      "element_id": 4,
+      "direction": "global_y",
+      "value": -1.601
+    },
+    {
+      "id": 4,
+      "case_id": 1,
+      "element_id": 5,
+      "direction": "global_y",
+      "value": -1.601
+    },
+    {
+      "id": 5,
+      "case_id": 1,
+      "element_id": 6,
+      "direction": "global_y",
+      "value": -1.601
+    },
+    {
+      "id": 6,
+      "case_id": 1,
+      "element_id": 7,
+      "direction": "global_y",
+      "value": -1.601
+    },
+    {
+      "id": 7,
+      "case_id": 2,
+      "element_id": 2,
+      "direction": "global_y",
+      "value": -1.334
+    },
+    {
+      "id": 8,
+      "case_id": 2,
+      "element_id": 3,
+      "direction": "global_y",
+      "value": -1.334
+    },
+    {
+      "id": 9,
+      "case_id": 2,
+      "element_id": 4,
+      "direction": "global_y",
+      "value": -1.334
+    },
+    {
+      "id": 10,
+      "case_id": 2,
+      "element_id": 5,
+      "direction": "global_y",
+      "value": -1.334
+    },
+    {
+      "id": 11,
+      "case_id": 2,
+      "element_id": 6,
+      "direction": "global_y",
+      "value": -1.334
+    },
+    {
+      "id": 12,
+      "case_id": 2,
+      "element_id": 7,
+      "direction": "global_y",
+      "value": -1.334
+    },
+    {
+      "id": 13,
+      "case_id": 3,
+      "element_id": 2,
+      "direction": "local_y",
+      "value": 5.869
+    },
+    {
+      "id": 14,
+      "case_id": 3,
+      "element_id": 3,
+      "direction": "local_y",
+      "value": 5.869
+    },
+    {
+      "id": 15,
+      "case_id": 3,
+      "element_id": 4,
+      "direction": "local_y",
+      "value": 5.869
+    },
+    {
+      "id": 16,
+      "case_id": 4,
+      "element_id": 5,
+      "direction": "local_y",
+      "value": 6.936
+    },
+    {
+      "id": 17,
+      "case_id": 4,
+      "element_id": 6,
+      "direction": "local_y",
+      "value": 6.936
+    },
+    {
+      "id": 18,
+      "case_id": 4,
+      "element_id": 7,
+      "direction": "local_y",
+      "value": 6.936
+    },
+    {
+      "id": 19,
+      "case_id": 5,
+      "element_id": 1,
+      "direction": "global_x",
+      "value": 7.469
+    },
+    {
+      "id": 20,
+      "case_id": 6,
+      "element_id": 8,
+      "direction": "global_x",
+      "value": 2.134
+    }
+  ],
+  "nodal_loads": [],
+  "combinations": [
+    {
+      "id": 101,
+      "name": "1.35G",
+      "run": true,
+      "factors": [
+        {
+          "case_id": 1,
+          "factor": 1.35
+        }
+      ]
+    },
+    {
+      "id": 102,
+      "name": "1.2G+1.5Q",
+      "run": true,
+      "factors": [
+        {
+          "case_id": 1,
+          "factor": 1.2
+        },
+        {
+          "case_id": 2,
+          "factor": 1.5
+        }
+      ]
+    },
+    {
+      "id": 103,
+      "name": "1.2G+Wu",
+      "run": true,
+      "factors": [
+        {
+          "case_id": 1,
+          "factor": 1.2
+        },
+        {
+          "case_id": 3,
+          "factor": 1
+        },
+        {
+          "case_id": 4,
+          "factor": 1
+        },
+        {
+          "case_id": 5,
+          "factor": 1
+        },
+        {
+          "case_id": 6,
+          "factor": 1
+        }
+      ]
+    },
+    {
+      "id": 104,
+      "name": "0.9G+Wu",
+      "run": true,
+      "factors": [
+        {
+          "case_id": 1,
+          "factor": 0.9
+        },
+        {
+          "case_id": 3,
+          "factor": 1
+        },
+        {
+          "case_id": 4,
+          "factor": 1
+        },
+        {
+          "case_id": 5,
+          "factor": 1
+        },
+        {
+          "case_id": 6,
+          "factor": 1
+        }
+      ]
+    }
+  ]
+}

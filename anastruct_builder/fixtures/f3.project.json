@@ -1,0 +1,90 @@
+{
+  "version": "0.1",
+  "name": "F3 spring cantilever",
+  "units": {
+    "length": "m",
+    "force": "kN"
+  },
+  "nodes": [
+    {
+      "id": 1,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "id": 2,
+      "x": 4,
+      "y": 0
+    }
+  ],
+  "elements": [
+    {
+      "id": 1,
+      "node_i": 1,
+      "node_j": 2,
+      "section_id": 1,
+      "beta_deg": 0,
+      "release_i": false,
+      "release_j": false
+    }
+  ],
+  "supports": [
+    {
+      "id": 1,
+      "node_id": 1,
+      "x": "fixed",
+      "y": "fixed",
+      "rotation": "spring",
+      "rotation_stiffness": 10000
+    }
+  ],
+  "materials": [
+    {
+      "id": 1,
+      "name": "Steel",
+      "elastic_modulus": 200000000
+    }
+  ],
+  "sections": [
+    {
+      "id": 1,
+      "name": "Reference",
+      "material_id": 1,
+      "width": 0.2,
+      "depth": 0.2,
+      "area": 0.01,
+      "ixx": 0.0001,
+      "iyy": 0.0001
+    }
+  ],
+  "load_cases": [
+    {
+      "id": 1,
+      "name": "Tip load"
+    }
+  ],
+  "member_loads": [],
+  "nodal_loads": [
+    {
+      "id": 1,
+      "case_id": 1,
+      "node_id": 2,
+      "fx": 0,
+      "fy": -10,
+      "mz": 0
+    }
+  ],
+  "combinations": [
+    {
+      "id": 1,
+      "name": "Tip load",
+      "run": true,
+      "factors": [
+        {
+          "case_id": 1,
+          "factor": 1
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>anaStruct Builder: phased implementation plan</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Source+Sans+3:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F3F5F7;--panel:#FFFFFF;--ink:#172033;--mut:#44506A;--steel:#2F5D8C;--acc:#9A4A06;--line:#CBD5E1;--tint:#E6EDF5;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0F1623;--panel:#151E2E;--ink:#E6EBF2;--mut:#AAB6CA;--steel:#8FB0DA;--acc:#F0A35A;--line:#2A3548;--tint:#1B2638}}
+:root[data-theme="dark"]{--bg:#0F1623;--panel:#151E2E;--ink:#E6EBF2;--mut:#AAB6CA;--steel:#8FB0DA;--acc:#F0A35A;--line:#2A3548;--tint:#1B2638}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.6 "Source Sans 3",system-ui,sans-serif}
+main{max-width:1040px;margin:0 auto;padding:48px 24px 80px}
+h1,h2,h3{font-family:Archivo,system-ui,sans-serif;line-height:1.15;margin:0}
+h1{font-size:clamp(32px,5vw,52px);font-weight:800;letter-spacing:-.02em;max-width:18ch}
+h2{font-size:26px;font-weight:700;margin:56px 0 12px}
+h3{font-size:20px;font-weight:700}
+p{margin:0 0 12px;max-width:68ch}
+.lede{font-size:19px;color:var(--mut);margin-top:16px}
+.table-wrap{overflow-x:auto;border:1px solid var(--line);background:var(--panel)}
+table{border-collapse:collapse;width:100%;font-size:15px;min-width:640px}
+th,td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--line)}
+th{background:var(--tint);font-weight:600}
+tr:last-child td{border-bottom:0}
+.diagram{overflow-x:auto;border:1px solid var(--line);background:var(--panel);padding:12px}
+.diagram svg{display:block;min-width:720px;width:100%;height:auto}
+.box{fill:var(--tint);stroke:var(--steel);stroke-width:1.5}.box.f{fill:var(--steel)}
+.bt{font:600 13px Archivo,sans-serif;fill:var(--ink)}.bt.f{fill:var(--bg)}.sm{font:400 12px "Source Sans 3",sans-serif;fill:var(--mut)}
+.ln{stroke:var(--mut);stroke-width:1.3;fill:none}
+.phase{display:grid;grid-template-columns:200px 1fr;gap:0 32px;padding:28px 0;border-top:2px solid var(--ink)}
+.phase:first-of-type{margin-top:8px}
+.meta{font-size:15px;color:var(--mut)}
+.meta b{display:block;color:var(--ink);font-weight:600;margin-top:10px}
+.tag{display:inline-block;font:700 15px Archivo,sans-serif;color:var(--bg);background:var(--acc);padding:2px 10px;margin-bottom:8px}
+.phase h4{margin:18px 0 6px;font:700 15px Archivo,sans-serif}
+.phase ul{margin:0;padding-left:20px}.phase li{margin:4px 0;max-width:70ch}
+.ok li::marker{content:"✓  ";color:var(--steel);font-weight:700}
+.note{border-left:4px solid var(--acc);background:var(--panel);padding:12px 16px;margin:20px 0;max-width:72ch}
+@media (max-width:760px){.phase{grid-template-columns:1fr;gap:12px}main{padding:32px 16px 64px}}
+</style>
+</head>
+<body>
+<main>
+<h1>anaStruct Builder: phased implementation plan</h1>
+<p class="lede">One short foundation phase fixes the shared contracts. After that, six phases can be built at the same time by different people, each tested against the same sample models, and a final phase joins them. A phase is finished when its success checks pass without any other phase’s code.</p>
+
+<div class="note"><p><b>Assumptions to confirm.</b> The app is standalone (no Excel import). I propose a Python core that calls anaStruct, with a browser-based interface running locally and packaged as one installer. Sizes are rough guesses for one developer per phase: S about 1 week, M 2–3 weeks, L 4–6 weeks.</p></div>
+
+<h2>The shared contracts</h2>
+<p>Phases do not talk to each other’s code. They talk through four agreed interfaces, all written in Phase 0 and frozen as version 0.1. Any later change is a versioned change request that every phase owner signs off.</p>
+<div class="table-wrap"><table>
+<tr><th>Contract</th><th>What it defines</th><th>Consumed by</th></tr>
+<tr><td><b>C1 Project file</b></td><td>Versioned JSON: units, nodes, elements, supports, materials, sections, load cases, member and nodal loads, combinations (with run flags).</td><td>P1 to P5, P7</td></tr>
+<tr><td><b>C2 Solver interface</b></td><td>Three calls: <code>validate(project)</code>, <code>solve(project)</code> and <code>generate_script(project)</code>. A stub returning stored answers exists from Phase 0.</td><td>P1 (Python panel, Solve), P7</td></tr>
+<tr><td><b>C3 Results file</b></td><td>Per combination: reactions, displacements, member end forces, and values at stations along each member, with max and min.</td><td>P6, P7</td></tr>
+<tr><td><b>C4 Edit commands</b></td><td>Every change (add node, move, replicate with dx and dy, change section, and so on) is a named command with undo. Tables and canvas both use only these commands, so they cannot get out of step.</td><td>P1, P4, P5</td></tr>
+</table></div>
+
+<h3 style="margin-top:28px">Sample models every phase tests against</h3>
+<p>Phase 0 supplies four project files with expected results. F1 is the 12 m portal frame from the current spreadsheet. F2 is a simple beam with a UDL (checked by hand calculation). F3 is a cantilever with a rotational spring support. F4 has several load cases and combinations, some switched off.</p>
+
+<h2>Dependencies</h2>
+<div class="diagram">
+<svg viewBox="0 0 900 360" role="img" aria-label="Phase 0 feeds phases 1 to 6, which can run in parallel, and all of them feed phase 7">
+<rect class="box f" x="10" y="140" width="150" height="70" rx="3"/><text class="bt f" x="26" y="170">P0 Foundation</text><text class="bt f" x="26" y="190" style="font-weight:400">contracts, samples</text>
+<g id="rows"></g>
+<g>
+<rect class="box" x="270" y="8" width="360" height="42" rx="3"/><text class="bt" x="284" y="34">P1 Tables and project shell</text>
+<rect class="box" x="270" y="66" width="360" height="42" rx="3"/><text class="bt" x="284" y="92">P2 Section and material library</text>
+<rect class="box" x="270" y="124" width="360" height="42" rx="3"/><text class="bt" x="284" y="150">P3 Solver bridge</text>
+<rect class="box" x="270" y="182" width="360" height="42" rx="3"/><text class="bt" x="284" y="208">P4 Graphical canvas</text>
+<rect class="box" x="270" y="240" width="360" height="42" rx="3"/><text class="bt" x="284" y="266">P5 Loads and combinations</text>
+<rect class="box" x="270" y="298" width="360" height="42" rx="3"/><text class="bt" x="284" y="324">P6 Results and processing</text>
+</g>
+<rect class="box f" x="740" y="140" width="150" height="70" rx="3"/><text class="bt f" x="756" y="170">P7 Integration</text><text class="bt f" x="756" y="190" style="font-weight:400">and packaging</text>
+<g class="ln">
+<path d="M160 175C215 175 215 29 270 29"/><path d="M160 175C215 175 215 87 270 87"/><path d="M160 175C215 175 215 145 270 145"/><path d="M160 175C215 175 215 203 270 203"/><path d="M160 175C215 175 215 261 270 261"/><path d="M160 175C215 175 215 319 270 319"/>
+<path d="M630 29C685 29 685 175 740 175"/><path d="M630 87C685 87 685 175 740 175"/><path d="M630 145C685 145 685 175 740 175"/><path d="M630 203C685 203 685 175 740 175"/><path d="M630 261C685 261 685 175 740 175"/><path d="M630 319C685 319 685 175 740 175"/>
+</g>
+<text class="sm" x="270" y="354">P1 to P6 depend only on P0. They never wait for each other.</text>
+</svg>
+</div>
+
+<h2>The phases</h2>
+
+<section class="phase">
+<div class="meta"><span class="tag">P0</span><h3>Foundation and contracts</h3><b>Size</b>M<b>Depends on</b>Nothing<b>Unlocks</b>P1 to P6</div>
+<div>
+<p>Set up the repository, build and test pipeline, and write the four contracts with working reference code.</p>
+<h4>Delivers</h4>
+<ul><li>JSON Schemas for C1 and C3, plus matching types for the Python core and the interface.</li><li>C4: the full command list and a reference implementation with undo, covered by tests.</li><li>C2 stub that returns stored results, so the interface can be built before the real solver exists.</li><li>Sample models F1 to F4 with expected results produced by running anaStruct once, and F2 and F3 also checked by hand.</li></ul>
+<h4>Success checks</h4>
+<ul class="ok"><li>All four sample files validate against the C1 schema, and their results validate against C3.</li><li>Every C4 command has a test, including undo and redo.</li><li>The stub solver returns the stored answers for F1 to F4.</li><li>Each phase owner has read the contracts and signed off; version 0.1 is tagged.</li></ul>
+</div></section>
+
+<section class="phase">
+<div class="meta"><span class="tag">P1</span><h3>Tables and project shell</h3><b>Size</b>M<b>Depends on</b>C1, C4, samples, C2 stub<b>Provides</b>Application frame, geometry tables, save and open</div>
+<div>
+<p>The place where coordinates are typed in, plus saving and the live Python panel.</p>
+<h4>Delivers</h4>
+<ul><li>Editable node, element and support tables, with Copy / move for selected rows.</li><li>Formula cells such as <code>=6000+770</code>, evaluated by a small safe parser (numbers, brackets and the four operations only).</li><li>Cell-level validation: duplicate nodes, zero-length elements, unknown section, bad node reference.</li><li>Undo and redo, save and open of the project file, and a Python panel showing <code>generate_script</code> output.</li></ul>
+<h4>Success checks</h4>
+<ul class="ok"><li>Typing F1’s nodes and elements from scratch gives a project identical to the F1 file.</li><li>At least 20 formula test cases pass, including invalid input that is flagged and never crashes.</li><li>Saving then reopening gives an identical file; 100 undo steps work.</li><li>Runs fully with the C2 stub and a plain section list, with no other phase present.</li></ul>
+</div></section>
+
+<section class="phase">
+<div class="meta"><span class="tag">P2</span><h3>Section and material library</h3><b>Size</b>S–M<b>Depends on</b>C1 section schema<b>Provides</b>Library data and a section picker component</div>
+<div>
+<p>Replaces the section database sheet.</p>
+<h4>Delivers</h4>
+<ul><li>Built-in library of the 60+ steel sections (UB, UC, PFC) with width, depth, area and both second moments of area.</li><li>Your own sections and materials: add, edit, duplicate, search and filter by family.</li><li>A calculator that works out properties for common shapes (rectangle, I-section, box).</li><li>A reusable section picker that P1 and P7 plug in.</li></ul>
+<h4>Success checks</h4>
+<ul class="ok"><li>Every built-in section validates and has positive area and inertia values.</li><li>The calculator matches hand values for three reference shapes within 0.1%.</li><li>Custom sections survive closing and reopening the app.</li><li>The picker works in isolation, with keyboard only.</li></ul>
+</div></section>
+
+<section class="phase">
+<div class="meta"><span class="tag">P3</span><h3>Solver bridge</h3><b>Size</b>L<b>Depends on</b>C1, C3, samples<b>Provides</b>The real C2 (validate, solve, generate script)</div>
+<div>
+<p>Turns a project into an anaStruct model, solves it and extracts results. Also produces the standalone Python script.</p>
+<h4>Delivers</h4>
+<ul><li>Translation of nodes, elements, hinged / roller / fixed / rotational-spring supports, member releases, member and nodal loads.</li><li>Section orientation: each element’s β is turned into an effective second moment of area (EI = E × I effective) before it is passed to anaStruct, using I effective = Ixx·cos²β + Iyy·sin²β.</li><li>Load combinations as factored sums of load-case results, with only the ticked combinations run.</li><li>Results at stations along every member, with max and min, in the C3 format.</li><li>Structured errors that name the node or element (for example an unstable structure).</li><li>Solves in a separate worker process with a time limit, so a bad model cannot freeze the app.</li></ul>
+<h4>Success checks</h4>
+<ul class="ok"><li>F1 to F4 reproduce the stored results (same engine, tight tolerance); F2 and F3 agree with hand calculations within 0.1%.</li><li>For every combination, summed reactions equal the applied loads.</li><li>β = 0 gives Ixx, β = 90 gives Iyy and β = 45 gives (Ixx + Iyy) / 2, all exactly; an element at β = 90 deflects as the hand calculation with Iyy predicts.</li><li>The generated script, run on its own, gives the same results as the in-app solve.</li><li>A 1,000-element model solves in a time the team agrees on and records (target: under 10 seconds).</li></ul>
+<p class="meta" style="margin-top:12px">Settled: β is not an anaStruct setting; the app handles it by computing the effective I before the solve. Decided: the app uses Ixx·cos²β + Iyy·sin²β. The spreadsheet used cos β and sin β without squares, so results agree at 0° and 90° but differ at angles in between.</p>
+</div></section>
+
+<section class="phase">
+<div class="meta"><span class="tag">P4</span><h3>Graphical canvas</h3><b>Size</b>L<b>Depends on</b>C1, C4, samples<b>Provides</b>Drawing, selection and the replicate command</div>
+<div>
+<p>The drawing surface, built only on C4 commands.</p>
+<h4>Delivers</h4>
+<ul><li>Pan, zoom, grid and snapping; draw nodes and elements; click, box and add-to-selection.</li><li>Symbols for supports, loads and releases, and node and element numbers.</li><li>Move, Copy and Replicate with dx, dy and number of copies, a ghost preview, and options to include connected elements and to copy supports and loads.</li></ul>
+<h4>Success checks</h4>
+<ul class="ok"><li>Selecting node 4 and copying by dx = 1500, dy = 0 adds a node at exactly that offset, and the result is undoable.</li><li>Three copies are numbered in the agreed sequence, with connected elements correctly re-linked.</li><li>F1 renders the same as the stored reference image (visual regression test).</li><li>Panning and zooming stay smooth with 1,000 elements.</li></ul>
+</div></section>
+
+<section class="phase">
+<div class="meta"><span class="tag">P5</span><h3>Loads and combinations</h3><b>Size</b>M<b>Depends on</b>C1, C4, samples<b>Provides</b>Load entry and combination tables</div>
+<div>
+<p>Replaces the loads sheet.</p>
+<h4>Delivers</h4>
+<ul><li>Load cases, member loads (global X and Y, element-local) and nodal loads.</li><li>An element-list parser that reads both <code>2 3 4</code> and <code>2-7</code>.</li><li>Combination table: up to five case and factor pairs, plus a run flag per row, and a canvas overlay showing a chosen case.</li></ul>
+<h4>Success checks</h4>
+<ul class="ok"><li>Parser tests pass, including bad input.</li><li>F4’s combinations entered by hand equal the F4 file, with run flags kept.</li><li>References to missing cases, elements or nodes are flagged on the row.</li><li>Load arrows on F1 point the correct way for every sign convention option.</li></ul>
+</div></section>
+
+<section class="phase">
+<div class="meta"><span class="tag">P6</span><h3>Results and processing</h3><b>Size</b>L<b>Depends on</b>C3, expected results<b>Provides</b>Diagrams, tables, key results, export</div>
+<div>
+<p>Replaces the results sheet, drawn from stored C3 files, so it never needs a live solver.</p>
+<h4>Delivers</h4>
+<ul><li>Diagrams per combination: axial, shear, moment and deflection.</li><li>Tables: reactions, displacements, member forces, and max / min along each member.</li><li>Key results: max and min of each force with the governing combination and location, plus the envelope; filters by combination and element.</li><li>Export of plots (images) and tables (CSV and a report).</li></ul>
+<h4>Success checks</h4>
+<ul class="ok"><li>Key results for F1 equal the stored values, including which combination governs.</li><li>The extreme of every diagram equals the extreme station value in the data.</li><li>The sign convention is written down and covered by tests.</li><li>Exported tables reopen with matching values; 20 combinations on 500 elements stay usable.</li></ul>
+</div></section>
+
+<section class="phase">
+<div class="meta"><span class="tag">P7</span><h3>Integration and packaging</h3><b>Size</b>M<b>Depends on</b>P1 to P6<b>Provides</b>The installable product</div>
+<div>
+<p>Joins the parts and proves the whole.</p>
+<h4>Delivers</h4>
+<ul><li>Real solver (P3) behind the interface, library picker (P2) in the tables, canvas and tables sharing one project.</li><li>One installer with Python and a pinned anaStruct version included, a short user guide, and error messages reviewed end to end.</li></ul>
+<h4>Success checks</h4>
+<ul class="ok"><li>A scripted run (new project, geometry, sections, loads, solve, results, export) passes three times on a clean machine with no Excel or Python installed.</li><li>F1 results agree with the existing spreadsheet tool and with the stored results within 0.1%.</li><li>Every feature on the parity list below is demonstrably present.</li></ul>
+</div></section>
+
+<h2>Parity with the current Excel tool</h2>
+<div class="table-wrap"><table>
+<tr><th>Current capability</th><th>Phase</th></tr>
+<tr><td>Typing node coordinates, element connectivity, supports (including rotational spring)</td><td>P1</td></tr>
+<tr><td>Section database, materials, releases</td><td>P2</td></tr>
+<tr><td>Writing the anaStruct script, running it, extracting results</td><td>P3</td></tr>
+<tr><td>Graphical editing, plus the new copy / move / replicate</td><td>P4</td></tr>
+<tr><td>Load cases, UDLs, nodal loads, combinations with run flags</td><td>P5</td></tr>
+<tr><td>Reactions, displacements, member forces, max / min along member, key results and envelope, plots, results folder</td><td>P6</td></tr>
+</table></div>
+
+<h2>Working rules that keep phases independent</h2>
+<ul>
+<li>A phase may import only the contracts and sample files, never another phase’s code.</li>
+<li>Each phase must build, run and pass its tests from a clean checkout with the C2 stub and stored results.</li>
+<li>Every phase ends with a short demo on F1 and a note describing the interface it provides.</li>
+<li>Contract changes go through a version bump and a changelog entry; phases upgrade when they choose to, not in the middle of a task.</li>
+</ul>
+
+<h2>Main risks</h2>
+<div class="table-wrap"><table>
+<tr><th>Risk</th><th>What reduces it</th></tr>
+<tr><td>Contracts change after others have started</td><td>Freeze at v0.1 after sign-off; versioned change requests only.</td></tr>
+<tr><td>Results at intermediate β differ from old spreadsheet runs</td><td>State the cos² and sin² formula in the user guide; compare against the spreadsheet only at 0° and 90°.</td></tr>
+<tr><td>Table and canvas disagree on numbering after copy or delete</td><td>Single C4 command set and one agreed numbering rule, tested in both P1 and P4.</td></tr>
+<tr><td>Packaging Python for users without it</td><td>Prove an empty-machine install early in P7, with a pinned anaStruct version.</td></tr>
+</table></div>
+</main>
+</body>
+</html>

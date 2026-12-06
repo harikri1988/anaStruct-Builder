@@ -1,0 +1,97 @@
+{
+  "version": "0.1",
+  "name": "F2 simply supported beam",
+  "units": {
+    "length": "m",
+    "force": "kN"
+  },
+  "nodes": [
+    {
+      "id": 1,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "id": 2,
+      "x": 6,
+      "y": 0
+    }
+  ],
+  "elements": [
+    {
+      "id": 1,
+      "node_i": 1,
+      "node_j": 2,
+      "section_id": 1,
+      "beta_deg": 0,
+      "release_i": false,
+      "release_j": false
+    }
+  ],
+  "supports": [
+    {
+      "id": 1,
+      "node_id": 1,
+      "x": "fixed",
+      "y": "fixed",
+      "rotation": "free",
+      "rotation_stiffness": null
+    },
+    {
+      "id": 2,
+      "node_id": 2,
+      "x": "free",
+      "y": "fixed",
+      "rotation": "free",
+      "rotation_stiffness": null
+    }
+  ],
+  "materials": [
+    {
+      "id": 1,
+      "name": "Steel",
+      "elastic_modulus": 200000000
+    }
+  ],
+  "sections": [
+    {
+      "id": 1,
+      "name": "Reference",
+      "material_id": 1,
+      "width": 0.2,
+      "depth": 0.2,
+      "area": 0.01,
+      "ixx": 0.0001,
+      "iyy": 0.0001
+    }
+  ],
+  "load_cases": [
+    {
+      "id": 1,
+      "name": "UDL"
+    }
+  ],
+  "member_loads": [
+    {
+      "id": 1,
+      "case_id": 1,
+      "element_id": 1,
+      "direction": "global_y",
+      "value": -10
+    }
+  ],
+  "nodal_loads": [],
+  "combinations": [
+    {
+      "id": 1,
+      "name": "UDL",
+      "run": true,
+      "factors": [
+        {
+          "case_id": 1,
+          "factor": 1
+        }
+      ]
+    }
+  ]
+}

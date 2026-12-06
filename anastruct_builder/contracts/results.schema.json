@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://anastruct-builder.local/contracts/0.1/results.schema.json",
+  "title": "anaStruct Builder results 0.1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "project_sha256", "engine", "combinations"],
+  "properties": {
+    "version": {"const": "0.1"},
+    "project_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "engine": {"type": "string", "minLength": 1},
+    "combinations": {"type": "array", "items": {"$ref": "#/$defs/combination"}},
+    "load_cases": {"type": "array", "items": {"$ref": "#/$defs/load_case"}}
+  },
+  "$defs": {
+    "id": {"type": "integer", "minimum": 1},
+    "forces": {
+      "type": "object", "additionalProperties": false,
+      "required": ["axial", "shear", "moment"],
+      "properties": {"axial": {"type": "number"}, "shear": {"type": "number"}, "moment": {"type": "number"}}
+    },
+    "station": {
+      "type": "object", "additionalProperties": false,
+      "required": ["x", "axial", "shear", "moment", "deflection", "extension"],
+      "properties": {
+        "x": {"type": "number", "minimum": 0},
+        "axial": {"type": "number"}, "shear": {"type": "number"}, "moment": {"type": "number"},
+        "deflection": {"type": "number"}, "extension": {"type": "number"}
+      }
+    },
+    "extreme": {
+      "type": "object", "additionalProperties": false, "required": ["min", "max"],
+      "properties": {
+        "min": {"$ref": "#/$defs/extreme_value"}, "max": {"$ref": "#/$defs/extreme_value"}
+      }
+    },
+    "extreme_value": {
+      "type": "object", "additionalProperties": false, "required": ["value", "x"],
+      "properties": {"value": {"type": "number"}, "x": {"type": "number", "minimum": 0}}
+    },
+    "member": {
+      "type": "object", "additionalProperties": false,
+      "required": ["element_id", "length", "end_i", "end_j", "stations", "extrema"],
+      "properties": {
+        "element_id": {"$ref": "#/$defs/id"}, "length": {"type": "number", "exclusiveMinimum": 0},
+        "end_i": {"$ref": "#/$defs/forces"}, "end_j": {"$ref": "#/$defs/forces"},
+        "stations": {"type": "array", "minItems": 2, "items": {"$ref": "#/$defs/station"}},
+        "extrema": {
+          "type": "object", "additionalProperties": false,
+          "required": ["axial", "shear", "moment", "deflection", "extension"],
+          "properties": {
+            "axial": {"$ref": "#/$defs/extreme"}, "shear": {"$ref": "#/$defs/extreme"},
+            "moment": {"$ref": "#/$defs/extreme"}, "deflection": {"$ref": "#/$defs/extreme"},
+            "extension": {"$ref": "#/$defs/extreme"}
+          }
+        }
+      }
+    },
+    "reaction": {
+      "type": "object", "additionalProperties": false, "required": ["node_id", "fx", "fy", "mz"],
+      "properties": {"node_id": {"$ref": "#/$defs/id"}, "fx": {"type": "number"}, "fy": {"type": "number"}, "mz": {"type": "number"}}
+    },
+    "displacement": {
+      "type": "object", "additionalProperties": false, "required": ["node_id", "ux", "uy", "rotation"],
+      "properties": {"node_id": {"$ref": "#/$defs/id"}, "ux": {"type": "number"}, "uy": {"type": "number"}, "rotation": {"type": "number"}}
+    },
+    "load_case": {
+      "type": "object", "additionalProperties": false, "required": ["case_id", "reactions", "displacements", "members"],
+      "properties": {
+        "case_id": {"$ref": "#/$defs/id"},
+        "reactions": {"type": "array", "items": {"$ref": "#/$defs/reaction"}},
+        "displacements": {"type": "array", "items": {"$ref": "#/$defs/displacement"}},
+        "members": {"type": "array", "items": {"$ref": "#/$defs/member"}}
+      }
+    },
+    "combination": {
+      "type": "object", "additionalProperties": false, "required": ["combination_id", "reactions", "displacements", "members"],
+      "properties": {
+        "combination_id": {"$ref": "#/$defs/id"},
+        "reactions": {"type": "array", "items": {"$ref": "#/$defs/reaction"}},
+        "displacements": {"type": "array", "items": {"$ref": "#/$defs/displacement"}},
+        "members": {"type": "array", "items": {"$ref": "#/$defs/member"}}
+      }
+    }
+  }
+}

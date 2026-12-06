@@ -1,0 +1,10 @@
+include contracts/project.ts
+include contracts/results.ts
+recursive-include anastruct_builder/fixtures *.json
+include contracts/commands.ts
+include README.md
+include anastruct_builder.spec
+include scripts/build_installer.ps1
+include scripts/anaStruct-Builder.iss
+include scripts/extract_f1.py
+include scripts/create_fixtures.py
