@@ -247,8 +247,11 @@ workflow.export_csv("results/csv")
 ```
 
 The desktop entry point is `anastruct-builder`. The pinned solver dependency
-is anaStruct 1.6.2; the solver rejects other versions. For a Windows distribution, install the installer extras
-and build the bundled executable:
+is anaStruct 1.6.2; the solver rejects other versions. To run on Windows
+without installing Python, download `anaStruct Builder.exe` from
+[GitHub Releases](https://github.com/harikri1988/anaStruct-Builder/releases)
+and double-click it. To build the executable locally, install the installer
+extra and run:
 
 ```powershell
 .\.venv\Scripts\python -m pip install -e ".[installer]"
