@@ -467,6 +467,7 @@ class Phase1App(tk.Tk):
                     for e in project["elements"] if e["id"] in targets]})
                 dialog.destroy()
                 self.refresh()
+                self.set_mode("Select")
             except (CommandError, ValueError) as exc:
                 messagebox.showerror("Assign section", str(exc), parent=dialog)
 
@@ -702,6 +703,8 @@ class Phase1App(tk.Tk):
                 finished = True
                 editor.destroy()
                 self.refresh()
+                if collection == "elements" and field == "section_id":
+                    self.set_mode("Select")
             except (CommandError, FormulaError, ValueError) as exc:
                 finished = True
                 messagebox.showerror("Edit failed", str(exc), parent=self)
@@ -1076,6 +1079,8 @@ class Phase1App(tk.Tk):
                         self.shell.execute(command)
                 dialog.destroy()
                 self.refresh()
+                if target_field:
+                    self.set_mode("Select")
             except (CommandError, FormulaError, ValueError, IndexError) as exc:
                 messagebox.showerror("Edit failed", str(exc), parent=dialog)
         self._button(dialog, "Save", save, primary=True).grid(
@@ -1555,8 +1560,10 @@ class Phase1App(tk.Tk):
                     if 1e-8 < fraction < 1 - 1e-8:
                         world[index] = (a["x"] + fraction * dx, a["y"] + fraction * dy)
                         attached[index] = True
+        initial_offset = None
         if not self.shell.project["nodes"]:
-            dx, dy = world[0]
+            initial_offset = world[0]
+            dx, dy = initial_offset
             world = [(x - dx, y - dy) for x, y in world]
         if not all(attached):
             anchor, moving = (1, 0) if attached[1] else (0, 1)
@@ -1566,18 +1573,22 @@ class Phase1App(tk.Tk):
         for index, is_attached in enumerate(attached):
             if not is_attached:
                 world[index] = snap_point(*world[index], precision)
-        self._draw_connected_line(world)
+        if initial_offset is not None:
+            world = [(x + initial_offset[0], y + initial_offset[1]) for x, y in world]
+        canvas_origin = canvas.screen_to_world(0, canvas.widget.winfo_height(), snap=False)
+        self._draw_connected_line(world, rebase_from=canvas_origin)
         self._element_start = None
         self.refresh()
 
-    def _draw_connected_line(self, points):
+    def _draw_connected_line(self, points, rebase_from=None):
         canvas = self.graphical_canvas
         connect = False
         if any(canvas.stroke_crossings(points)):
             connect = messagebox.askyesno(
                 "Crossing members", "Create nodes and connect at the crossed members?",
                 parent=self)
-        return canvas.draw_polyline(points, snap=False, connect_crossings=connect, ordered=True)
+        return canvas.draw_polyline(points, snap=False, connect_crossings=connect,
+                                    ordered=True, rebase_from=rebase_from)
 
     def _pen_click(self, sx, sy):
         canvas = self.graphical_canvas
@@ -1720,6 +1731,8 @@ class Phase1App(tk.Tk):
                 self.shell.execute({"type": "batch", "commands": commands})
                 dialog.destroy()
                 self.refresh()
+                if variables["support"].get() == "Yes" or support:
+                    self.set_mode("Select")
             except (CommandError, FormulaError) as exc:
                 messagebox.showerror("Node edit failed", str(exc), parent=dialog)
         self._button(dialog, "Save", save, primary=True).grid(row=7, column=1, sticky="e", padx=8, pady=8)

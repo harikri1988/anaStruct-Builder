@@ -541,7 +541,8 @@ class GraphicalCanvas:
         return crossings
 
     def draw_polyline(self, points: list[tuple[float, float]], snap: bool = True,
-                      connect_crossings: bool = True, ordered: bool = False) -> list[int]:
+                      connect_crossings: bool = True, ordered: bool = False,
+                      rebase_from: tuple[float, float] | None = None) -> list[int]:
         """Create a polyline as one undoable edit, reusing coincident nodes."""
         if self.project is None or self.history is None:
             raise ValueError("A project and history are required")
@@ -648,13 +649,25 @@ class GraphicalCanvas:
             ids.append(node_id)
         if len(ids) < 2:
             raise ValueError("The stroke must span at least two distinct points.")
+        origin = (0.0, 0.0)
+        if rebase_from is not None:
+            origin = min(coordinates, key=lambda point: (
+                math.dist(point, rebase_from), coordinates[point]))
+            if origin != (0, 0):
+                commands.append({"type": "move_nodes", "ids": list(coordinates.values()),
+                                 "dx": -origin[0], "dy": -origin[1]})
         commands.extend(({"type": "renumber_elements"}, {"type": "renumber_nodes"}))
         self.history.execute({"type": "batch", "commands": commands})
         self.project = self.history.project
         self.selection.clear()
+        if rebase_from is not None:
+            self.viewport.offset_x += origin[0] * self.viewport.scale
+            self.viewport.offset_y -= origin[1] * self.viewport.scale
         self.refresh()
         final_ids = {(n["x"], n["y"]): n["id"] for n in self.project["nodes"]}
-        return [final_ids[aliases.get(point, point)] for point in world_points]
+        return [final_ids[(aliases.get(point, point)[0] - origin[0],
+                           aliases.get(point, point)[1] - origin[1])]
+                for point in world_points]
 
     def move_selected(self, dx: float, dy: float) -> dict:
         command = {
