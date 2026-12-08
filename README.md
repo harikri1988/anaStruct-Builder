@@ -20,6 +20,10 @@ assign sections and loads, inspect results, and export project data and reports.
 </p>
 <p align="center"><em>Deformation results</em></p>
 
+## Demo video
+
+<!-- The GitHub video attachment will be inserted after upload. -->
+
 ## Features
 
 - **Model editor:** Draw and edit nodes and members, assign supports, and use
