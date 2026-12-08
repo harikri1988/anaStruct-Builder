@@ -22,7 +22,7 @@ assign sections and loads, inspect results, and export project data and reports.
 
 ## Demo video
 
-<!-- The GitHub video attachment will be inserted after upload. -->
+https://github.com/user-attachments/assets/50b5b1a7-af0a-4bd8-bb89-f19b4d12a125
 
 ## Features
 
