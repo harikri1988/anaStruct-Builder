@@ -71,7 +71,13 @@ To run without installing Python, download `anaStruct Builder.exe` from
    result diagram to PNG, SVG, or color EPS.
 
 The Model canvas supports pan and zoom, snapping, table-based editing, and
-selection of model objects. Use Undo and Redo to step through edits.
+selection of model objects. After a successful support, load, or section
+assignment, the app returns to Select mode. Drawn members are oriented upward
+when near-vertical and otherwise left to right; node IDs shown in the tables
+and canvas use the same project numbering. After each freehand stroke, the
+node closest to the visible canvas's bottom-left corner becomes (0, 0), and all
+other nodes are translated together without changing the model's shape. Use
+Undo and Redo to step through edits.
 
 ## Development
 

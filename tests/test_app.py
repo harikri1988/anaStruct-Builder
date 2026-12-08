@@ -599,12 +599,14 @@ def test_inline_section_edit_applies_to_selected_elements(app):
     rows = table.get_children()
     assert len(rows) >= 2
     table.selection_set(rows[:2])
+    app.set_mode("Node")
     app._edit_cell(table, "elements", row=rows[0], column=3)
     editor = next(w for w in table.winfo_children() if isinstance(w, ttk.Combobox))
     editor.set("99: Other")
     editor.event_generate("<<ComboboxSelected>>")
     app.update()
     assert [e["section_id"] for e in app.shell.project["elements"][:2]] == [99, 99]
+    assert app._mode == "Select"
     app.undo()
     assert app.shell.project["elements"] == project["elements"]
 
@@ -835,6 +837,108 @@ def test_freehand_ignores_curves_and_snaps_direction(app):
     assert not app.shell.project["nodes"]
 
 
+@pytest.mark.parametrize("start,end", [((0, 0), (0, -2)), ((0, 0), (0, 2))])
+def test_vertical_freehand_node_numbers_match_canvas_and_tables(app, start, end):
+    canvas = app.graphical_canvas
+    canvas.viewport.offset_x = 60
+    canvas.viewport.offset_y = canvas.widget.winfo_height() - 150
+    points = [canvas.world_to_screen(*start), canvas.world_to_screen(*end)]
+    app._draw_sketch(points)
+    project = app.shell.project
+    assert [node["id"] for node in sorted(project["nodes"], key=lambda n: n["y"])] == [1, 2]
+    assert [(node["x"], node["y"]) for node in project["nodes"]] == [(0, 0), (0, 2)]
+    assert sorted(canvas.world_to_screen(node["x"], node["y"])
+                  for node in project["nodes"]) == pytest.approx(sorted(points))
+    for table in (app.node_table, app.model_tables["Nodes"]):
+        assert [(int(table.item(row, "values")[0]),
+                 float(table.item(row, "values")[1]),
+                 float(table.item(row, "values")[2]))
+                for row in table.get_children()] == [
+                    (node["id"], node["x"], node["y"]) for node in project["nodes"]]
+    for node in project["nodes"]:
+        label = canvas.widget.find_withtag(f"node_label_{node['id']}")[0]
+        assert canvas.widget.itemcget(label, "text") == str(node["id"])
+        sx, sy = canvas.world_to_screen(node["x"], node["y"])
+        assert canvas.widget.coords(label) == pytest.approx((sx + 10, sy - 10))
+    app.undo()
+    assert not app.shell.project["nodes"]
+    app.redo()
+    assert app.shell.project == project
+
+
+def test_downward_freehand_keeps_existing_node_references_consistent(app, project):
+    project["elements"] = []
+    project["supports"] = [{"id": 1, "node_id": 1, "x": "fixed", "y": "fixed",
+                            "rotation": "free", "rotation_stiffness": None}]
+    project["load_cases"] = [{"id": 1, "name": "Dead"}]
+    project["nodal_loads"] = [{"id": 1, "case_id": 1, "node_id": 1,
+                               "fx": 0, "fy": -1, "mz": 0}]
+    app.shell = ProjectShell(project)
+    app.refresh()
+    canvas = app.graphical_canvas
+    canvas.viewport.offset_x = 60
+    canvas.viewport.offset_y = canvas.widget.winfo_height() - 100
+    app._draw_sketch([canvas.world_to_screen(0, 0), canvas.world_to_screen(0, -2)])
+    result = app.shell.project
+    assert result["supports"][0]["node_id"] == 2
+    assert result["nodal_loads"][0]["node_id"] == 2
+    assert next(node for node in result["nodes"] if node["id"] == 2)["y"] == 2
+    assert int(app.node_table.item(app.node_table.get_children()[0], "values")[0]) == 1
+    assert canvas.widget.itemcget(canvas.widget.find_withtag("node_label_1")[0], "text") == "1"
+
+
+def test_later_freehand_stroke_rebases_all_nodes_and_preserves_history(app):
+    canvas = app.graphical_canvas
+    canvas.viewport.offset_x = 60
+    canvas.viewport.offset_y = canvas.widget.winfo_height() - 200
+    app._draw_sketch([canvas.world_to_screen(0, 0), canvas.world_to_screen(0, 2)])
+    app.shell.execute({"type": "add", "collection": "supports", "item": {
+        "id": 1, "node_id": 2, "x": "fixed", "y": "fixed",
+        "rotation": "free", "rotation_stiffness": None}})
+    app.refresh()
+    before = app.shell.project
+    old_screens = {node["id"]: canvas.world_to_screen(node["x"], node["y"])
+                   for node in before["nodes"]}
+    stroke = [canvas.world_to_screen(-1, -2), canvas.world_to_screen(-1, -3)]
+    app._draw_sketch(stroke)
+    result = app.shell.project
+    nodes = {node["id"]: node for node in result["nodes"]}
+    assert (nodes[1]["x"], nodes[1]["y"]) == pytest.approx((1, 3))
+    assert (nodes[2]["x"], nodes[2]["y"]) == pytest.approx((1, 5))
+    assert any((node["x"], node["y"]) == (0, 0) for node in result["nodes"])
+    assert result["supports"][0]["node_id"] == 2
+    for node_id, screen in old_screens.items():
+        assert canvas.world_to_screen(nodes[node_id]["x"], nodes[node_id]["y"]) == pytest.approx(screen)
+    app.undo()
+    assert app.shell.project == before
+    app.redo()
+    assert app.shell.project == result
+
+
+def test_freehand_origin_uses_distance_to_canvas_corner_not_lowest_y(app):
+    canvas = app.graphical_canvas
+    canvas.viewport.offset_x = 50
+    canvas.viewport.offset_y = canvas.widget.winfo_height() - 120
+    app._draw_sketch([canvas.world_to_screen(0, 1), canvas.world_to_screen(4, 0)])
+    nodes = app.shell.project["nodes"]
+    assert (nodes[0]["x"], nodes[0]["y"]) == (0, 0)
+    assert nodes[1]["x"] > 0
+    assert nodes[1]["y"] < 0
+
+
+def test_downward_click_draw_continues_from_renumbered_endpoint(app):
+    app.set_mode("Draw")
+    click_canvas(app, 0, 0)
+    click_canvas(app, 0, -2)
+    click_canvas(app, 2, -2)
+    project = app.shell.project
+    nodes = {node["id"]: (node["x"], node["y"]) for node in project["nodes"]}
+    assert nodes == {1: (0, -2), 2: (0, 0), 3: (2, -2)}
+    assert [(nodes[element["node_i"]], nodes[element["node_j"]])
+            for element in project["elements"]] == [
+                ((0, -2), (0, 0)), ((0, -2), (2, -2))]
+
+
 @pytest.mark.parametrize("start,end,anchor", [
     ((1, 0.1), (3, 2), (1, 0)),
     ((1, 2), (1.2, 0.1), (1.2, 0)),
@@ -890,11 +994,16 @@ def test_freehand_crossing_uses_snapped_geometry(app, project, monkeypatch):
     monkeypatch.setattr("anastruct_builder.app.messagebox.askyesno", lambda *args, **kwargs: True)
     canvas = app.graphical_canvas
     app._draw_sketch([canvas.world_to_screen(1, 1), canvas.world_to_screen(1.3, -1)])
-    crossing = next(n for n in app.shell.project["nodes"]
-                    if n["x"] == pytest.approx(1) and n["y"] == pytest.approx(0))
-    assert sum(crossing["id"] in (e["node_i"], e["node_j"])
-               for e in app.shell.project["elements"]) == 4
-    assert all(n["x"] == pytest.approx(1) for n in app.shell.project["nodes"] if n["y"] != 0)
+    result = app.shell.project
+    crossing = next(n for n in result["nodes"]
+                    if sum(n["id"] in (e["node_i"], e["node_j"])
+                           for e in result["elements"]) == 4)
+    horizontal = [n for n in result["nodes"]
+                  if n["id"] != crossing["id"] and n["y"] == pytest.approx(crossing["y"])]
+    vertical = [n for n in result["nodes"] if n["y"] != pytest.approx(crossing["y"])]
+    assert sorted(n["x"] - crossing["x"] for n in horizontal) == pytest.approx([-1, 1])
+    assert len(vertical) == 2
+    assert all(n["x"] == pytest.approx(crossing["x"]) for n in vertical)
 
 
 @pytest.mark.parametrize("connect, expected_nodes, expected_elements", [(False, 4, 2), (True, 5, 4)])
@@ -1442,6 +1551,7 @@ def test_load_toolbar_opens_form_with_active_case(app, project, tool, collection
     app.tool_buttons[tool].invoke()
     assert observed == ["1", str(expected_case)]
     assert app.shell.project[collection][0]["case_id"] == expected_case
+    assert app._mode == "Select"
     app.undo()
     assert not app.shell.project[collection]
 
@@ -1469,7 +1579,8 @@ def test_support_toolbar_opens_form_with_preset(app, project, tool, preset, rest
     assert observed == [preset, "1, 2", *restraints]
     assert [(s["x"], s["y"], s["rotation"]) for s in app.shell.project["supports"]] == [
         restraints, restraints]
-    assert app.tool_buttons[tool].cget("bg") == "#dbeafe"
+    assert app._mode == "Select"
+    assert app.tool_buttons[tool].cget("bg") == "white"
     app.undo()
     assert not app.shell.project["supports"]
 
@@ -1485,6 +1596,7 @@ def test_roller_shortcut_works_without_selection_and_remains_active_for_canvas(a
         dialog.destroy()
     app.after(20, close_empty_form)
     app.tool_buttons["Roller Y"].invoke()
+    assert app._mode == "Support"
 
     def submit_canvas_form():
         dialog = next(w for w in app.winfo_children() if isinstance(w, tk.Toplevel))
@@ -1499,6 +1611,27 @@ def test_roller_shortcut_works_without_selection_and_remains_active_for_canvas(a
     support = app.shell.project["supports"][0]
     assert (support["node_id"], support["x"], support["y"], support["rotation"]) == (
         1, "free", "fixed", "free")
+    assert app._mode == "Select"
+    empty = SimpleNamespace(x=sx + 120, y=sy - 120, state=0)
+    app._canvas_press(empty)
+    app._canvas_release(empty)
+    assert len(app.shell.project["nodes"]) == 2
+    assert len(app.shell.project["supports"]) == 1
+
+
+def test_node_dialog_support_assignment_returns_to_select(app, project):
+    app.shell = ProjectShell(project)
+    app.refresh()
+    app.set_mode("Node")
+    def submit():
+        dialog = next(w for w in app.winfo_children() if isinstance(w, tk.Toplevel))
+        dialog_field(dialog, "Support").set("Yes")
+        next(w for w in dialog.winfo_children()
+             if isinstance(w, tk.Button) and w.cget("text") == "Save").invoke()
+    app.after(20, submit)
+    app._edit_node_coordinates(1)
+    assert app.shell.project["supports"][0]["node_id"] == 1
+    assert app._mode == "Select"
 
 
 def test_editing_existing_load_keeps_its_case(app, project):
@@ -1536,9 +1669,11 @@ def test_section_assignment_prefills_and_updates_multiple_elements(app, project)
         next(w for w in dialog.winfo_children()
              if isinstance(w, tk.Button) and w.cget("text") == "Save").invoke()
     app.after(20, submit)
+    app.set_mode("Node")
     app._assign_section()
     assert observed == ["1, 2"]
     assert [e["section_id"] for e in app.shell.project["elements"]] == [2, 2]
+    assert app._mode == "Select"
     app.undo()
     assert app.shell.project == project
 
@@ -1587,9 +1722,11 @@ def test_invalid_batch_load_assignment_does_not_partially_apply(app, project, mo
              if isinstance(w, tk.Button) and w.cget("text") == "Save").invoke()
         dialog.destroy()
     app.after(20, submit)
+    app.set_mode("Nodal load")
     app._edit_item("nodal_loads")
     assert errors
     assert app.shell.project == project
+    assert app._mode == "Nodal load"
 
 
 @pytest.mark.parametrize("mode, expected", [
