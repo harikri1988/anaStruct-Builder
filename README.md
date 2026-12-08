@@ -1,12 +1,53 @@
 # anaStruct Builder
 
-This project includes a solver bridge, project-editing and results APIs, and
-a preliminary Tkinter interface. The desktop interface does not yet expose
-all editing, plotting and export features in the implementation plan.
-The 0.1 contracts are **proposed**, not
-frozen: phase-owner review and sign-off and a Git tag are still required.
+anaStruct Builder is a Windows desktop application for creating, analyzing,
+and reviewing 2D structural frame models with the anaStruct solver. Build a
+model visually, assign sections and loads, solve load cases and combinations,
+then inspect diagrams and export results.
 
-## Running on Windows
+> **Engineering note:** The application validates project data, but does not
+> check structural stability or certify a design. Independently review models
+> and results before relying on them.
+>
+> **Contract status:** The 0.1 contracts described below are proposed and not
+> frozen.
+
+**Contents:** [Screenshots](#screenshots) · [Features](#features) ·
+[Quick start](#quick-start-windows) · [Development](#development) ·
+[Technical reference](#c1-project) · [Fixtures](#fixtures-and-verification)
+
+## Screenshots
+
+These example diagrams are generated from a sample frame analysis.
+
+<p align="center">
+  <img src="docs/screenshots/frame-geometry.png" width="48%" alt="2D frame geometry with nodes, members, and supports">
+  <img src="docs/screenshots/load-case.png" width="48%" alt="Distributed loads applied to the frame for a load case">
+</p>
+<p align="center"><em>Model geometry and applied load case</em></p>
+
+<p align="center">
+  <img src="docs/screenshots/bending-moment.png" width="68%" alt="Bending moment diagram for a factored load combination">
+</p>
+<p align="center"><em>Bending moment diagram for a factored load combination</em></p>
+
+## Features
+
+- **Visual model editing:** Draw nodes and members, assign supports and loads,
+  edit model tables, select and replicate geometry, and undo or redo changes.
+- **Sections, materials, and units:** Use the built-in section catalogue or
+  define project sections and materials; convert project values between
+  supported force and length units.
+- **Structural analysis:** Solve primary load cases and enabled combinations
+  using anaStruct 1.6.2. Inspect reactions, displacements, axial force, shear,
+  bending moment, and load diagrams in the results view.
+- **Exports and project files:** Save editable JSON projects and standalone
+  Python analysis scripts; export result tables as CSV, reports as PDF, and
+  diagrams as PNG, SVG, or color EPS.
+- **Windows distribution:** Run from the included batch launcher or download
+  the packaged executable from [GitHub Releases](https://github.com/harikri1988/anaStruct-Builder/releases).
+
+## Quick start (Windows)
 
 Create the project environment and install its dependencies once:
 
@@ -19,6 +60,10 @@ Double-click `Run anaStruct Builder.bat` to start the application. The
 launcher uses this project's virtual environment and checks for anaStruct
 1.6.2; it does not install or upgrade packages automatically. To repair the
 environment, run the install command above again.
+
+## Using the application
+
+### Model and geometry editing
 
 The desktop workspace has Model, Geometry, Sections, Loads and Results views.
 On the Model canvas and live/result previews, right- or middle-drag to pan and
@@ -48,6 +93,8 @@ connected node affects its other members. Node numbers are blue; element labels
 are brown and run parallel to their members. Right-click a node to edit its coordinates and support.
 Dimensions and slopes are not persistent constraints.
 
+### Sections, loads, and units
+
 Elements can be drawn without a section and assigned one later in the Elements
 table. If sections already exist, new elements use the first one. All elements
 must have sections before analysis. Right-click a node or element for Move, Copy
@@ -70,6 +117,8 @@ remain distinct; combinations start at 101 by default. Edit either number
 directly in its table, and case renumbering updates the load and combination
 references.
 New geometry snaps to 5 mm; coordinate cells remain editable to any precision.
+
+### Tables and results
 
 Project input tables have Add, Edit and Delete controls; double-click a cell
 to edit it inline. Load cases and combinations need no Add button: edit their
@@ -127,6 +176,8 @@ selected members. Selecting table rows highlights objects without changing the
 diagram selection filter. Right-click the diagram to save the visible canvas as
 a PNG, SVG, or color EPS image; the image includes its analysis name and units.
 Right-drag and middle-drag continue to pan.
+
+### Saving projects and exporting results
 
 Save defaults to a standalone Python analysis script and writes a matching JSON
 project file beside it; either extension may be selected. The script contains
